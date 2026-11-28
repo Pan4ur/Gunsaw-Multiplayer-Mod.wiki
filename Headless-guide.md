@@ -9,6 +9,9 @@ Run a Gunsaw multiplayer lobby without a game window
 3. Open a terminal in the game directory and run the command for your platform
 4. In the multiplayer menu, connect to the same lobby directory as the server and look for `Weekend Lobby`. Press Ctrl+C in the server terminal to stop it
 
+**Windows**
+Run [Start-Headless.bat](https://github.com/Pan4ur/Gunsaw-Multiplayer-Mod/blob/main/Start-Headless.bat) in the game directory
+
 **Windows · PowerShell**
 
 ```powershell
