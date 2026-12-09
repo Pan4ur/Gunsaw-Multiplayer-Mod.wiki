@@ -434,6 +434,12 @@ Physics actions require supported bodies and appropriate simulation authority.
 
 NPC targets can still be reconsidered by the original AI. MoveTo controls horizontal movement rather than providing general-purpose pathfinding.
 
+`MoveToWithAI` allows an NPC to move towards a horizontal destination while keeping its original AI enabled.
+
+`SetFacingDirection` explicitly changes the direction an NPC is facing.
+
+The NPC Spawner's `Idle movement` setting controls whether an NPC uses its prefab's default idle behavior or stays in place when it has no target.
+
 ### Creating objects
 
 | Prop | Purpose |
@@ -478,12 +484,19 @@ It provides configurable:
 
 - Prompt text
 - Interaction radius
-- Shared cooldown
+- Shared cooldown or single-use behavior
 - Team restriction
 - Boolean access condition
 - Enabled state
+- Button visibility
+- Button color
+- Cooldown color
 
 Its On Interact output starts the program, and `$player` identifies the interacting player.
+
+Set Cooldown to `-1` to create a one time use interaction. Once successfully activated, it becomes unavailable to all players until the map is reloaded.
+
+The button model can be hidden without disabling the interaction itself. This is useful for interacting with existing map objects, doors or invisible interaction points.
 
 Interaction is useful for shops, terminals, conversations and control panels.
 
@@ -502,13 +515,17 @@ Custom Input is useful for abilities, scripted equipment and custom vehicle or m
 
 The event provides `$player`, `$action` and `$value`.
 
+Custom Input is suppressed while interactive HUD UI mode is open.
+
+In multiplayer, `F5` and `F6` are reserved while a headless server vote is displayed. Avoid relying on these keys for actions that must remain available during voting.
+
 ## HUD and presentation
 
 | Prop | What it does and when to use it |
 |---|---|
-| HUD | Creates, updates, shows, hides or destroys custom interface elements. Useful for scores, objectives, timers and status indicators |
+| HUD | Creates, updates, shows, hides or destroys custom interface elements and controls interactive UI mode. Useful for scores, objectives, timers, shops and custom menus |
 | HUD Event | Detects HUD button presses. Useful for custom menus and interface-based actions |
-| Camera | Changes camera position, zoom, followed entity or shake. Useful for cutscenes and drawing attention to important events |
+| Camera | Changes camera position, zoom, followed entity or shake. Supports smooth camera transitions for cutscenes and scripted sequences |
 | Sound | Plays, stops and modifies supported sounds. Useful for notifications, environmental audio and gameplay feedback |
 | Effect | Creates or removes supported particle effects. Useful for teleportation, abilities and visual feedback |
 
@@ -530,7 +547,13 @@ The additional inspector provides settings for position, size, anchor, color, op
 
 Personal HUD elements can share an Element ID while displaying different information to different players.
 
-HUD buttons are interactive through the pause menu.
+HUD buttons can be used through the pause menu or by explicitly opening interactive UI mode with the `Open UI` operation.
+
+`Open UI` captures gameplay input for the selected audience, allowing players to interact with HUD buttons without opening the pause menu. Use `Close UI` to restore normal gameplay input.
+
+Text and Button elements support TextMeshPro rich text, allowing you to format text using colors, bold, italics and other supported tags.
+
+For example, `<b>Objective</b> <color=#40FF44>Ready</color>` displays a bold objective label followed by green text.
 
 ## Game modes and rules
 
@@ -716,7 +739,7 @@ They require the corresponding addon to be installed.
 | Query Players | Get player references | Trigger the query and pass its result to For Each or Array | **Execution In** (execution ID) runs the query<br>**Query** takes `AllPlayers`, `AlivePlayers` or `PlayersInTeam`<br>**Team** (String) selects a team for PlayersInTeam<br>**Execution Out** (execution ID) continues after the query<br>**Array result** (value ID) publishes PlayerRef entries |
 | Query NPCs | Get NPC references | Trigger the query and read the result downstream | **Execution In**, **Execution Out** (execution IDs) run and continue the query<br>**Array result** (value ID) publishes NpcRef entries |
 | Query Inventory | List a player's inventory | Trigger it with a PlayerRef | **Execution In**, **Execution Out** (execution IDs) run and continue the query<br>**Player** (PlayerRef) selects whose inventory to read<br>**Array result** (value ID) publishes weapon-slot names as Strings or `null` for empty slots |
-| Query Entities and Props | Find physical entities or map props | Pick a query and use the returned references | **Execution In**, **Execution Out** (execution IDs) run and continue the query<br>**Query** takes `AllEntities` with no input, `EntitiesByType` or `PropsByType` with a String type, `EntitiesByTag` or `PropsByTag` with a String tag, `PropsByUID` with a String map prop UID, or `EntitiesInArea` with a Vector2 center and Float radius or Vector2 box size<br>**Array result** (value ID) publishes EntityRef or PropRef entries |
+| Query Entities and Props | Find physical entities or map props | Pick a query and use the returned references | **Execution In**, **Execution Out** (execution IDs) run and continue the query<br>**Query** takes `AllEntities` with no input, `EntitiesByType` or `PropsByType` with a String type,`NpcByUID` with a String NPC UID, `EntitiesByTag` or `PropsByTag` with a String tag, `PropsByUID` with a String map prop UID, or `EntitiesInArea` with a Vector2 center and Float radius or Vector2 box size<br>**Array result** (value ID) publishes EntityRef, NpcRef or PropRef entries |
 | Query Filter | Narrow an array of game references | Feed in an array from a query and choose a filter | **Execution In** (execution ID) runs filtering<br>**Source** (Array of up to 1024 entries) supplies candidates<br>**Filter** takes `Type`, `Team`, or `Tag` with the matching String field, `State` with `"Alive"`, `"Dead"`, `"Conscious"`, `"Unconscious"`, `"Enabled"` or `"Disabled"`, `WithinRadius` with Vector2 center and Float radius greater than 0 and up to 10000, `WithinBox` with Vector2 center and positive Vector2 box dimensions up to 10000, or `OwnedBy` with PlayerRef<br>**Done**, **Error** (execution IDs) route success or failure<br>**Array result** (value ID) publishes matching references |
 | Raycast | Find the first collider along a ray | Supply a start point, direction and distance | **Execution In**, **Execution Out** (execution IDs) run and continue the cast<br>**Origin** (Vector2) sets the start and **Direction** (nonzero Vector2) sets the heading<br>**Distance** (Float greater than 0 and up to 10000) limits the cast<br>**Layer mask** (signed Integer bit mask or blank for default) selects layers<br>**Output IDs** (up to five comma-separated value IDs, in order) publish Hit (Boolean), Entity (EntityRef), Point and Normal (Vector2), Distance (Float) |
 | Overlap | Find colliders inside a circle or box | Supply an area and use the returned entity array | **Execution In**, **Execution Out** (execution IDs) run and continue the query<br>**Center** (Vector2) sets the area center<br>**Radius or box size** (positive Float radius or positive Vector2 width and height, up to 10000 per component) sets the area<br>**Layer mask** (signed Integer bit mask or blank for default) selects layers<br>**Array result** (value ID) publishes entity references |
@@ -728,15 +751,36 @@ They require the corresponding addon to be installed.
 | Player Action | Change a player, body or inventory | Pick an action and supply a PlayerRef | **Execution In** (execution ID) triggers the action<br>**Action**, **Player** (PlayerRef) and the [action-specific fields](#player-action-operations) select and configure the operation<br>**Done**, **Error** (execution IDs) route success or failure |
 | Teleport Player | Move a player to a world position | Pass a PlayerRef and a destination vector | **Execution In** (execution ID) starts teleporting<br>**Player** (PlayerRef) selects the target<br>**Position** (Vector2) sets the destination<br>**Reset velocity** (Boolean) chooses whether to clear momentum<br>**Done**, **Error** (execution IDs) route success or failure |
 
+### Finding a specific map NPC
+
+Use `Query Entities and Props` with `NpcByUID` to find an NPC placed directly in the level editor.
+
+Click **Select a map NPC** to select an NPC by its name and position. The editor assigns an UID and fills in the NPC UID field automatically.
+
+The query returns an Array containing one NpcRef if the NPC is found, or an empty Array otherwise.
+
+Check the Array length before reading the element at index `0`.
+
+For NPCs created dynamically using Entity Action → Spawn, use the reference returned by Spawn instead.
+
 ## Input, presentation and addons
 
 | Prop | Purpose | How to use | Fields, accepted values and what they do |
 | --- | --- | --- | --- |
 | Custom Input | Start logic from a player's key input | Assign a unique Action ID and connect the event path | **Action ID** (nonnegative Integer) identifies the binding<br>**Mode** takes `Pressed`, `Released`, `Held` or `Axis`<br>**Key / positive key**, **Negative key** take Unity key names `A`–`Z`, `Alpha0`–`Alpha9`, `Keypad0`–`Keypad9`, `F1`–`F12`, `Comma`, `Period`, `Minus` or `Equals`, with a distinct negative key for Axis only<br>**Execution Out** (execution ID) starts the handler<br>**Player**, **Action**, **Input value** (value IDs) publish the PlayerRef, Integer Action ID and Float input value |
-| Interaction | Add a world prompt and a usable interaction point | Place it where players should interact and wire On Interact | **Prompt** (plain text, 1–96 single-line characters) displays the action text<br>**Radius** (Float from 0.1 to 32 world units) sets reach<br>**Cooldown** (Integer seconds from 0 to 3600) limits repeat use<br>**Team** (plain text up to 64 characters or blank for everyone) filters players<br>**Condition** (Boolean value input or blank for true) gates use<br>**Enabled** (Boolean) controls the starting state<br>**On Interact** (execution ID) starts the handler<br>**Activator**, **Position** (value IDs) publish the PlayerRef and Vector2 position |
-| HUD | Create or manage an on-screen element | Create an element, then reuse its ID to update or remove it | **Execution In** (execution ID) triggers the change<br>**Element ID** (nonnegative Integer) identifies the element<br>**Operation** takes `Create`, `Update`, `Show`, `Hide` or `Destroy`<br>**Queued**, **Error** (execution IDs) route a queued change or failure<br>[HUD style fields](#hud-style-fields) configure Create and Update |
+| Interaction | Add a world prompt and a usable interaction point | Place it where players should interact and wire On Interact | **Prompt** (plain text, 1–96 single-line characters) displays the action text<br>**Radius** (Float from 0.1 to 32 world units) sets reach<br>**Cooldown** (Integer seconds from 0 to 3600) limits repeat use. `-1` makes the interaction single-use for all players until the map is reloaded. Rejected or cancelled interactions do not consume the single use.<br>**Team** (plain text up to 64 characters or blank for everyone) filters players<br>**Condition** (Boolean value input or blank for true) gates use<br>**Enabled** (Boolean) controls the starting state<br><br>Show button (Boolean, default `true`) controls the visibility of the button model without disabling the prompt or interaction.
+<br>Button color (HTML color text, default `#FF9939`) sets the normal button color.
+<br>Cooldown color (HTML color text or blank) sets the button color during cooldown. For single-use interactions, this color remains after successful activation.**On Interact** (execution ID) starts the handler<br>**Activator**, **Position** (value IDs) publish the PlayerRef and Vector2 position |
+| HUD | Create or manage an on-screen element | Create an element, then reuse its ID to update or remove it | **Execution In** (execution ID) triggers the change<br>**Element ID** (nonnegative Integer) identifies the element<br>**Operation** takes `Create`, `Update`, `Open UI`, `Close UI`, `Show`, `Hide` or `Destroy`<br>**Queued**, **Error** (execution IDs) route a queued change or failure<br>[HUD style fields](#hud-style-fields) configure Create and Update <br>Open UI and Close UI capture or release gameplay input for the selected audience
+<br>Audience takes `All`, `Player` or `Team`
+<br>Audience target takes `null` for All, PlayerRef for Player, or String team name for Team
+<br>Use the same dedicated Element ID and audience for Open UI and Close UI, separate from visible HUD elements |
 | HUD Event | React to a HUD button click | Match the Element ID of a Button | **Element ID** (nonnegative Integer) selects the button<br>**Execution Out** (execution ID) starts the handler<br>**Player**, **Element** (value IDs) publish the clicking PlayerRef and Integer Element ID |
-| Camera | Control player cameras | Choose an operation and send it to one player or everyone | **Execution In** (execution ID) triggers the change<br>**Operation** takes `SetPosition` (Vector2), `FollowEntity` (game reference), `SetZoom` (Float 2–30), `Shake` (Float strength 0–1.5 and Float duration 0.05–3 seconds) or `Reset` (no extra input)<br>**Recipient** (PlayerRef or `null` for everyone) selects the audience<br>**Queued**, **Error** (execution IDs) route a queued change or failure |
+| Camera | Control player cameras | Choose an operation and send it to one player or everyone | **Execution In** (execution ID) triggers the change<br>**Operation** takes `SetPosition` (Vector2), `FollowEntity` (game reference), `SetZoom` (Float 2–30), `Shake` (Float strength 0–1.5 and Float duration 0.05–3 seconds) or `Reset` (no extra input)<br><br>`SmoothPosition` smoothly moves the camera to Position (Vector2, up to ±100000 per axis)
+<br>`SmoothZoom` smoothly changes Zoom (Float from 2 to 30)
+<br>`SmoothReset` smoothly restores the normal camera position and zoom
+<br>Duration (seconds) for smooth operations takes a Float from 0.05 to 30, default `1`
+<br>Curve takes `Linear`, `EaseIn`, `EaseOut` or `EaseInOut`, default `EaseInOut`**Recipient** (PlayerRef or `null` for everyone) selects the audience<br>**Queued**, **Error** (execution IDs) route a queued change or failure<br>Queued confirms that the camera command was queued, not that the camera transition has finished |
 | Sound | Play or control a built-in sound | Play a sound and reuse its ID to control playback | **Execution In** (execution ID) triggers the operation<br>**Sound ID** (nonnegative Integer) identifies the playback instance<br>**Operation** takes `Play`, `Stop`, `SetVolume` (Float 0–1) or `SetPitch` (Float 0.25–3)<br>For Play, **Recipient** (PlayerRef or `null` for all) selects listeners, **Sound** (resource path text) selects a clip, such as `sounds/footstep/wood/1`, and **Playback** takes `2D`, `Spatial`, `2DLoop` or `SpatialLoop`<br>**Position** (Vector2) locates spatial sounds<br>**Queued**, **Error** (execution IDs) route a queued change or failure |
 | Effect | Create or remove a built-in visual effect | Create an effect at a position and reuse its ID to destroy it | **Execution In** (execution ID) triggers the operation<br>**Effect ID** (nonnegative Integer) identifies the effect<br>**Operation** takes `Create` or `Destroy`<br>For Create, **Recipient** (PlayerRef or `null` for all) selects viewers, **Position** (Vector2) places the effect, **Effect** (prefab name text) selects a particle-only prefab from the game’s `Resources/Spawnables` catalog, and **Lifetime** (Float 0.15–30 seconds) sets its duration<br>**Queued**, **Error** (execution IDs) route a queued change or failure |
 | Addon Property | Read a value from an installed addon | Enter the registered property ID and link its result | **Addon ID** (registered `plugin.guid/name@version`) selects the property<br>**Argument 1–3** (values matching the addon's signature) supply inputs<br>**Value Out** (value ID) publishes the addon's typed value |
@@ -837,13 +881,49 @@ They require the corresponding addon to be installed.
 | Element type | `Text`, `Image`, `Progress Bar`, `Panel`, `Button` | Selects how the element is drawn |
 | Audience | `All`, `Player`, `Team` | Selects who sees it |
 | Audience target | `null` for All, PlayerRef for Player, or String team name for Team | Selects a specific player or team |
-| Content | String up to 256 characters for Text or Button, Unity texture resource ID up to 128 characters for Image, or Float from 0 to 1 for Progress Bar | Sets what the element displays, with no displayed content for Panel |
+| Content | String up to 256 characters for Text or Button, Unity texture resource ID up to 128 characters for Image, or Float from 0 to 1 for Progress Bar | Sets the displayed content. Text and Button support TextMeshPro rich text tags, which count towards the 256-character limit. Panel has no displayed content |
 | Anchor | `TopLeft`, `Top`, `TopRight`, `Left`, `Center`, `Right`, `BottomLeft`, `Bottom`, `BottomRight` | Picks a screen anchor |
 | Position | Vector2 as plain `X,Y` with two Floats from -4096 to 4096, such as `16.5,16` | Offsets the element in reference pixels |
 | Size | Vector2 as plain `Width,Height` with two Floats greater than 0 and up to 4096, such as `240.5,36` | Sizes the element in reference pixels |
 | Color | HTML color text such as `#FFFFFF` | Sets the element tint |
 | Opacity | Float from 0 to 1, such as `0.5` | Sets transparency |
 | Font size | Integer from 8 to 72 | Sets text size |
+
+### Interactive HUD example
+
+You can create a custom menu that opens without using the pause menu.
+
+For example, create a terminal using an Interaction prop:
+
+| Prop | Settings |
+| --- | --- |
+| HUD | Operation: `Create`, Element type: `Button`, Element ID: `101`, Audience: `Player`, Audience target: `$player`, Content: `"Close"` |
+| HUD | Operation: `Open UI`, Element ID: `100`, Audience: `Player`, Audience target: `$player` |
+
+Trigger both HUD props from the Interaction execution chain.
+
+To close the menu, configure a HUD Event with Element ID `101` and connect it to the following actions:
+
+| Prop | Settings |
+| --- | --- |
+| HUD | Operation: `Hide`, Element ID: `101`, Audience: `Player`, Audience target: `$player` |
+| HUD | Operation: `Close UI`, Element ID: `100`, Audience: `Player`, Audience target: `$player` |
+
+Use HUD Event rather than Custom Input to close the menu, since gameplay input is captured while the UI is open.
+
+### Rich text
+
+Text and Button elements support TextMeshPro rich text formatting.
+
+| Content | Appearance |
+| --- | --- |
+| `<b>Warning</b>` | Bold text |
+| `<i>Optional objective</i>` | Italic text |
+| `<color=#FF0000>Danger</color>` | Red text |
+| `<color=#40FF44>Completed</color>` | Green text |
+| `<b><color=#FF9939>Interact</color></b>` | Bold orange text |
+
+Formatting tags are included in the 256-character content limit.
 
 ## World actions
 
@@ -855,13 +935,31 @@ They require the corresponding addon to be installed.
 | NPC Action | `SetTarget`, `ClearTarget` | **NPC** (NpcRef or EntityRef) selects the NPC and **Target** (EntityRef, NpcRef or PlayerRef) supplies the target for SetTarget |
 | NPC Action | `SetAIEnabled`, `SetAggression` | **NPC** (NpcRef or EntityRef) receives **AI enabled** or **Aggressive** (Boolean) |
 | NPC Action | `SetTeam`, `SetWeapon` | **NPC** (NpcRef or EntityRef) receives a **Team** or **Weapon** name (String) |
-| NPC Action | `MoveTo`, `StopMoving` | **NPC** (NpcRef or EntityRef) moves toward **Position** (Vector2) or stops moving |
+| NPC Action | `MoveTo` | NPC (NpcRef or EntityRef) moves towards Position (Vector2) along the horizontal axis |
+| NPC Action | `MoveToWithAI` | NPC (NpcRef or EntityRef) moves towards Position (Vector2) along the horizontal axis while keeping its original AI enabled |
+| NPC Action | `StopMoving` | NPC (NpcRef or EntityRef) stops its scripted movement. No Position input is required |
+| NPC Action | `SetFacingDirection` | NPC (NpcRef or EntityRef) receives Direction (Float), either `-1` for left or `1` for right |
 | Entity Action | `Spawn`, `Clone` | **Template ID** (Integer) selects a spawn template or **Entity** (EntityRef) selects a source to clone, and **Position** (Vector2) sets where it appears |
 | Entity Action | `Destroy` | **Entity** (EntityRef) selects the managed entity to remove |
 | Entity Action | `AddTag`, `RemoveTag` | **Entity** (EntityRef, NpcRef, PlayerRef or PropRef) gains or loses **Tag** (String) |
 | Entity Action | `Damage`, `Heal` | **Entity** (EntityRef, NpcRef, PlayerRef or PropRef accepted by the field) receives **Amount** (Float) where the target supports that action |
 | Entity Action | `Activate`, `Deactivate` | **Entity** (EntityRef, NpcRef, PlayerRef or PropRef accepted by the field) is enabled or disabled where supported |
 | Prop Action | `Activate`, `SetEnabled`, `SetMessage` | **Prop** (PropRef) receives **Activation ID** (nonnegative Integer), **Enabled** (Boolean) or **Message** (String) where the prop supports that action |
+
+### Scripted NPC movement
+
+MoveToWithAI enables the original AI and directs the NPC towards the specified horizontal position until it is within 0.3 world units of the target.
+
+This operation controls horizontal movement and does not provide general-purpose pathfinding. (TODO!)
+
+While MoveToWithAI is active, the NPC's facing direction is constrained by its movement direction. Use SetFacingDirection after the NPC reaches its destination if it needs to face another direction.
+
+The NPC Spawner also provides an Idle movement setting:
+
+| Mode | Behavior |
+| --- | --- |
+| `Prefab default` | Uses the prefab's original idle movement behavior |
+| `Stay in place` | Prevents idle movement when the NPC has no target |
 
 ## Player Action operations
 
