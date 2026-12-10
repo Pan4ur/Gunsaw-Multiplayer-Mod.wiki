@@ -8,9 +8,9 @@ You can also use [Py2GALP](https://github.com/Pan4ur/Gunsaw-Multiplayer-Mod/tree
 Requirements:
 
 1. Create the map’s framework (including buttons, Interact props, and detectors)
-2. Decompile your map code into Python; this will generate stubs for the main methods and events
+2. Decompile your map code into Python: ```python -m decompile_map map.txt map.py``` (this will generate stubs for the main methods and events)
 3. Write the logic you need
-4. Recompile the map and test it in-game
+4. Recompile the map and test it in-game ```python -m compile_map map.py map.txt```
 
 Obviously, third-party libraries and some Python language features are not supported due to prop limitations
 
