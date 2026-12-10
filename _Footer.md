@@ -1,4 +1,6 @@
 You can also use [Py2GALP](https://github.com/Pan4ur/Gunsaw-Multiplayer-Mod/tree/main/Examples/Py2GALP) if you prefer writing in Python (I recommend using PyCharm)
+
+
 Requirements:
 
 1. Create the map’s framework (including buttons, Interact props, and detectors)
